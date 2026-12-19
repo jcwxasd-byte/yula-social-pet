@@ -1,43 +1,48 @@
 # Yula Social Pet
 
-Yula is a social electronic pet for X. The current MVP focuses on a usable review-first workflow.
+Yula is a review-first social electronic pet for X.
 
-## What works now
+## MVP features
 
-- Dynamic Yula cat and pet controls
-- Topic hunting demo pipeline
-- Visit and return workflow
-- Local review queue
-- Import a public X post URL
-- Persistent browser storage
-- Export Yula data as JSON
-- No automatic likes, replies, follows or DMs
+- Dynamic Yula cat
+- Topic hunting pipeline
+- Review-first visit flow
+- Public X URL import
+- Local review queue and JSON export
+- 60-second competition demo
+- X OAuth 2.0 PKCE backend skeleton
+- Read endpoints for profile, posts, following and followers
 
-## Real X integration
+## Deploy the real backend
 
-The static MVP intentionally does not contain secrets or pretend to be connected to X. To enable live data, deploy a small backend and connect OAuth 2.0 Authorization Code with PKCE.
+This repository is structured for Vercel. Import the repository as a Vercel project and add these environment variables in the Vercel project settings:
 
-Recommended first scopes:
+```
+X_CLIENT_ID=your_x_oauth_client_id
+X_CLIENT_SECRET=your_x_oauth_client_secret
+SESSION_SECRET=generate_a_long_random_value
+APP_URL=https://your-project.vercel.app
+```
 
-- users.read
-- tweet.read
-- follows.read
-- offline.access
+Set the same callback URL in X Developer Console:
 
-Required backend routes:
+```
+https://your-project.vercel.app/api/auth/x/callback
+```
 
-- GET /api/auth/x/start
-- GET /api/auth/x/callback
-- GET /api/x/me
-- GET /api/x/posts
-- GET /api/x/following
-- GET /api/x/followers
-- POST /api/tasks/hunt
-- POST /api/tasks/visit
-- GET /api/tasks/:id
+The frontend **Connect X** button starts OAuth 2.0 Authorization Code with PKCE. Tokens stay in an encrypted HttpOnly cookie. They are never placed in `index.html`.
 
-Store tokens only in server-side encrypted storage. Never place client secrets or refresh tokens in index.html.
+## Live routes
 
-## Run
+- `GET /api/auth/x/start`
+- `GET /api/auth/x/callback`
+- `GET /api/x/me`
+- `GET /api/x/posts`
+- `GET /api/x/following`
+- `GET /api/x/followers`
 
-Open index.html in a browser or deploy the repository as a static site. Use the import box to add public X URLs to the local queue.
+The first live release is read-only. Likes, replies, follows and DMs are intentionally excluded until separate review and authorization flows are implemented.
+
+## Local demo
+
+Open `index.html` directly or deploy the repository. The demo and local queue work without X credentials.
