@@ -1,0 +1,1 @@
+{"name":"yula-social-pet","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vercel dev","build":"echo static-ready"},"dependencies":{"@vercel/node":"latest"}}

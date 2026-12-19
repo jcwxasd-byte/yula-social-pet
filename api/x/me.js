@@ -1,0 +1,1 @@
+import {decrypt,parseCookies,xFetch} from '../_lib/x.js';export default async function handler(req,res){const s=decrypt(parseCookies(req).yula_session||'');if(!s?.access_token)return res.status(401).json({error:'not_connected'});try{res.json(await xFetch('/users/me?user.fields=profile_image_url,public_metrics',s.access_token))}catch(e){res.status(502).json({error:e.message})}}
