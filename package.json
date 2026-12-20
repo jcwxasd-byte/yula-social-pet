@@ -1,1 +1,15 @@
-{"name":"yula-social-pet","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vercel dev","build":"echo static-ready"},"dependencies":{"@vercel/node":"latest"}}
+{
+  "name": "yula-social-pet",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node preview.mjs",
+    "build": "echo static-ready",
+    "start": "node preview.mjs",
+    "dev:vercel": "vercel dev"
+  },
+  "dependencies": {
+    "@vercel/node": "latest"
+  }
+}

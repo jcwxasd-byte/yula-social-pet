@@ -1,4 +1,13 @@
 # Yula · 小猫信使
+
+## Grok Build 手机预览
+
+在仓库根目录运行 `node preview.mjs` 或 `npm start`，无需安装依赖或登录 Vercel。建议 Node 24。默认监听 127.0.0.1:3000，受保护的预览环境需要时可设置 HOST=0.0.0.0 和 PORT。不要将开发预览公开部署。
+
+- 打开「连接」或检查 GET /api/x/status。ready 只表示配置齐全，connected 表示当前浏览器持有未过期的授权会话。无配置时授权入口返回 503。预览不读取真实帖子，不调用付费接口，不启用双端信箱。
+- 可选登录测试使用 api/ 适配器。仅在受信任的私密 HTTPS 环境设置 X_CLIENT_ID、X_CLIENT_SECRET、SESSION_SECRET（至少32字符）、APP_URL（精确 HTTPS 源，不带末尾斜线）。须登记同一源的 /api/auth/x/callback。不要打印或提交凭据。此预览与线上 Worker 的会话独立。
+- 若 Grok 自带 X 搜索工具，可独立按 GROK-BOT.md 运行并带回公开帖。工具可用不能证明网页获得 OAuth。离线测试为 node check.mjs、node test-brief.mjs、node test-worker.mjs，均不验证真实 X 访问。
+
 Hosted private beta: https://yula-pawpost-4297.tweedykingfisher128.chatgpt.site
 
 The deployed Worker uses Sites authenticated identity and a D1 DB binding. Run node test-worker.mjs on Node 24 for local SQLite pairing, isolation and receipt tests. Run node check.mjs for browser simulation and the legacy Vercel adapter. Hosted build: node build.mjs with the private Site manifest. The Vercel api/ directory is the earlier adapter and does not run the mailbox or Grok. Static previews support local tools only.
