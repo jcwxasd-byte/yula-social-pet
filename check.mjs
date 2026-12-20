@@ -35,7 +35,7 @@ const response={setHeader(){},status(code){this.code=code;return this},json(x){t
 start({},response);assert.equal(response.code,503)
 status({},response);assert.equal(response.data.ready,false)
 const ui=fs.readFileSync('index.html','utf8')
-const test=vm.createContext({document,localStorage:{getItem:()=>null,setItem(){}},window:{scrollTo(){}},setTimeout(){},clearTimeout(){}})
+const test=vm.createContext({document,localStorage:{getItem:()=>null,setItem(){}},clearInterval,window:{scrollTo(){}},setTimeout(){},clearTimeout(){}})
 for(const [,id] of ui.matchAll(/ id="([^"]+)"/g))ids.set(id,el())
 vm.runInContext(ui.split('<script>')[1].split('</script>')[0],test)
 const run=s=>vm.runInContext(s,test)

@@ -66,7 +66,7 @@ function score(items,q,limit){
  for(const x of ranked){const k=x.author==='未知'?x.id:x.author.toLowerCase();(seen.has(k)?more:top).push(x);seen.add(k)}
  return top.concat(more).slice(0,limit)
 }
-function go(i){page=i;request++;busy=false;message='';source='local';draw();window.scrollTo(0,0)}
+function go(i){stopAuto();page=i;request++;busy=false;message='';source='local';draw();window.scrollTo(0,0)}
 function draw(){
  $('nav').innerHTML=['打猎','帖子库','信箱','连接'].map((t,i)=>'<button class="'+(page===i?'on':'')+'" onclick="go('+i+')">'+t+'</button>').join('')
  const v=$('view')
@@ -74,17 +74,17 @@ function draw(){
  if(source==='local')rows=score(db.list,db.query,db.limit)
  v.innerHTML=`<h2>精选打猎</h2><form onsubmit="event.preventDefault();searchLocal()"><div class="line"><input id="q" aria-label="搜索主题" placeholder="主题、作者，或留空看全部" value="${esc(db.query)}"><select id="count" aria-label="条数"><option>3 条</option><option ${db.limit===5?'selected':''}>5 条</option></select></div>
  <div class="line"><button class="main space">筛选本机帖子</button><button type="button" onclick="openX()">去 X 搜 ↗</button></div></form>
- <div class="actions"><button class="flat" onclick="go(1)">＋ 批量导入</button><button class="flat" onclick="live()" ${busy?'disabled':''}>X 授权搜索</button></div>
+ <div class="actions"><button class="flat" onclick="go(1)">＋ 批量导入</button><button class="flat" onclick="live()" ${busy?'disabled':''}>X 授权搜索</button><button id="watch" onclick="watchTopic()">定时搜帖</button></div>
  <p class="soft" role="status">${esc(message||(rows.length?'本机精选 · 优先展示不同作者':'暂无匹配。可去 X 搜索，复制链接和摘录后导入。'))}</p>`+cards()
  }else if(page===1){
  rows=db.list.filter(x=>!x.hidden)
  v.innerHTML=`<h2>帖子库 · ${rows.length}</h2><label>每行一条 X 链接，可在同一行附上正文或笔记。仅有链接时无法搜索正文。</label><textarea id="batch" rows="3" placeholder="粘贴 X 帖子链接和摘录"></textarea><div class="line"><button class="main" onclick="ingest()">导入并去重</button><button onclick="restore()">恢复忽略</button></div><p class="soft">保存在当前浏览器。导入链接未核验，分享前请打开原帖。</p>`+cards()
  }else if(page===2){
- v.innerHTML=`<h2>小猫信箱</h2><p>朋友在聊天里回了帖子？粘贴对方的链接或整段回信。</p><textarea id="reply" rows="2" placeholder="粘贴一条回信"></textarea><button class="main" onclick="receive()">收下并审核</button>`+db.mail.map((m,i)=>`<article><small>${esc(m.state)} · ${new Date(m.at).toLocaleDateString()}</small><p>${esc(m.body)}</p><div class="actions"><button onclick="review(${i})">查看</button><button onclick="removeMail(${i})">删除</button></div></article>`).join('')
+ v.innerHTML=`<h2>小猫信箱</h2><article id="paired">正在连接信箱…</article><p>朋友在聊天里回了帖子？粘贴对方的链接或整段回信。</p><textarea id="reply" rows="2" placeholder="粘贴一条回信"></textarea><button class="main" onclick="receive()">收下并审核</button>`+db.mail.map((m,i)=>`<article><small>${esc(m.state)} · ${new Date(m.at).toLocaleDateString()}</small><p>${esc(m.body)}</p><div class="actions"><button onclick="review(${i})">查看</button><button onclick="removeMail(${i})">删除</button></div></article>`).join('')
  }else v.innerHTML='<h2>连接 X</h2><article><b id="connection">正在检查环境…</b><p>本机筛选、导入及系统分享无需登录。授权搜索需要独立的 X 后端，可能消耗开发者额度。</p><div id="auth" class="actions"></div></article><button onclick="go(0)">回去找帖</button>'
- if(page===3)statusX()
+ if(page===2)mailbox();if(page===3)statusX()
 }
-function cards(){return rows.map((x,i)=>`<article><div class="line"><span class="num">${String(i+1).padStart(2,'0')}</span><b class="space">@${esc(x.author)}</b><a href="${url(x)}" target="_blank" rel="noopener noreferrer">原帖 ↗</a></div><p>${esc(x.text||'仅有链接，点原帖查看内容')}</p><small>${esc(x.reason||x.from||'本机导入')} ${x.date?esc(x.date.slice(0,10)):''}</small><div class="actions"><button class="light" onclick="act(${i},'star')">${x.star?'已收藏':'收藏'}</button><button onclick="act(${i},'liked')">${x.liked?'♥ 有用':'♡ 有用'}</button><button class="main" onclick="compose(${i})">带去拜访</button><button class="flat" onclick="act(${i},'hidden')">忽略</button></div></article>`).join('')}
+function cards(){return rows.map((x,i)=>`<article><div class="line"><span class="num">${String(i+1).padStart(2,'0')}</span><b class="space">@${esc(x.author)}</b><a href="${url(x)}" target="_blank" rel="noopener noreferrer">原帖 ↗</a></div><p>${esc(x.text||'仅有链接，点原帖查看内容')}</p>${x.summary?'<details><summary>Grok 解读 · 待核实</summary><p>'+esc(x.summary)+'</p></details>':''}<small>${esc(x.reason||x.from||'本机导入')} ${x.date?esc(x.date.slice(0,10)):''}</small><div class="actions"><button class="light" onclick="act(${i},'star')">${x.star?'已收藏':'收藏'}</button><button onclick="act(${i},'liked')">${x.liked?'♥ 有用':'♡ 有用'}</button><button class="main" onclick="compose(${i})">带去拜访</button><button onclick="analyze(${i})">Grok 解读</button><button class="flat" onclick="act(${i},'hidden')">忽略</button></div></article>`).join('')}
 function act(i,k){
  const x=rows[i];put(x);const y=db.list.find(z=>z.id===x.id)
  y[k]=!y[k];x[k]=y[k]
@@ -108,7 +108,7 @@ function draft(i){
 }
 function review(i){
  const m=db.mail[i],x=parse(m.body)
- dialog(esc(m.state),'<textarea rows="6" readonly id="body">'+esc(m.body)+'</textarea>'+(x?'<a target="_blank" rel="noreferrer" href="'+url(x)+'">核对原帖 ↗</a>':'')+'<div class="actions">'+(m.incoming?'<button class="main" onclick="accept('+i+')">加入帖子库</button>':'<button class="main" onclick="shareCard('+i+')">选择收件人并分享</button><button onclick="copyCard('+i+')">复制</button>')+'</div><small>仅记录本机操作，无法确认对方是否收到。</small>')
+ dialog(esc(m.state),'<textarea rows="6" readonly id="body">'+esc(m.body)+'</textarea>'+(x?'<a target="_blank" rel="noreferrer" href="'+url(x)+'">核对原帖 ↗</a>':'')+'<div class="actions">'+(m.incoming?'<button class="main" onclick="accept('+i+')">加入帖子库</button>':'<button class="main" onclick="shareCard('+i+')">选择收件人并分享</button><button onclick="deliver('+i+')">交给配对小猫</button><button onclick="copyCard('+i+')">复制</button>')+'</div><small>仅记录本机操作，无法确认对方是否收到。</small>')
 }
 function mark(i,s){db.mail[i].state=s;save();$('sheet').close();draw();toast(s)}
 async function shareCard(i){
@@ -132,7 +132,7 @@ async function api(path,options){
 async function statusX(){
  const out=$('connection'),bar=$('auth')
  try{
- const s=await api('x/status')
+ const s=await api('x/status');if(s.device===false)await initDevice();out.insertAdjacentText('afterend',s.ai?' · Grok 已配置':' · Grok 未配置')
  if(!s.ready){out.textContent='部署尚缺配置 · '+s.missing.join('、');return}
  out.textContent=s.connected?'本机授权会话有效':'未连接 X'
  bar.innerHTML=s.connected?'<button onclick="live(true)">读取我的公开帖</button><button onclick="logout()">断开本机会话</button>':'<a href="/api/auth/x/start">前往 X 授权 ↗</a>'
@@ -152,5 +152,78 @@ async function live(own=false){
  if(token===request){busy=false;draw()}
 }
 try{for(const it of JSON.parse(localStorage.getItem('yula_mvp_v1')||'{}').queue||[]){const x=parse(it.url);if(x)put({...x,text:it.text||''})}}catch{}
+const post=(name,data={})=>api(name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+let deviceReady,paired=false,autoTimer,round=0
+async function initDevice(){
+ if(!deviceReady)deviceReady=post('device').catch(e=>{deviceReady=null;throw e})
+ await deviceReady
+}
+async function mailbox(){
+ const box=$('paired');if(!box||document.hidden)return
+ try{
+ await initDevice()
+ const m=await api('mail');paired=m.paired
+ if(!paired){
+ if(!box.querySelector('input'))box.innerHTML='<b>让两只猫认识</b><p>两台已获站点访问权限的设备各打开信箱。一台生成配对码，另一台输入并同意。配对后自动收取并回执，需手动选择分享的帖子。</p><button onclick="invite()">生成十分钟配对码</button><input id="code" placeholder="输入对方的配对码"><button class="main" onclick="join()">同意配对</button><button onclick="unlink()">作废配对码</button>'
+ return
+ }
+ box.innerHTML='<b>已配对 · 信箱打开时自动收取</b><p>最近七天，最多 40 封。回执表示设备收到，未必已读。</p><button onclick="unlink()">解除配对</button>'+m.items.map(x=>'<article><small>'+ (x.mine?(x.acknowledged?'对方设备已收':'等待接收'):'收到来信')+'</small><p>'+esc(x.note)+'</p><a target="_blank" rel="noreferrer" href="https://x.com/i/web/status/'+x.post+'">核对原帖 ↗</a> '+(x.mine?'':'<button onclick="keep(\''+x.post+'\')">收下帖子</button>')+'</article>').join('')
+ for(const x of m.items)if(!x.mine&&!x.acknowledged)await post('ack',{id:x.id})
+ }catch{box.textContent='配对服务暂不可用，可使用下方手动回信。'}
+}
+async function invite(){try{$('code').value=(await post('invite')).code;$('code').select();toast('复制给另一台设备，请勿公开')}catch{toast('生成失败，请刷新信箱')}}
+async function join(){try{await post('join',{code:$('code').value});mailbox()}catch{toast('配对失败，请检查配对码或重新生成')}}
+async function unlink(){if(confirm('作废配对并删除双方服务器信件？'))try{await post('unpair');$('paired').innerHTML='';mailbox()}catch{toast('请重试')}}
+function keep(id){put(parse('https://x.com/i/web/status/'+id));save();go(1)}
+async function deliver(i){
+ const m=db.mail[i],x=parse(m.body)
+ if(!x||!confirm('将此原帖链接和留言传给已配对的设备？'))return
+ try{await post('send',{post:x.id,note:m.body.split('\n').slice(2).join('\n')});mark(i,'已交给信箱，送达见回执')}
+ catch{$('sheet').querySelector('small').textContent='请先在信箱配对，或稍后重试。'}
+}
+async function analyze(i){
+ const x=rows[i]
+ try{
+ await initDevice()
+ const s=await api('x/status')
+ if(!s.ai||!s.connected)return toast('需先连接 X 并配置 Grok')
+ if(!confirm('重新读取这条公开帖并交给 Grok 分析？可能消耗 X 和 xAI 额度。'))return
+ const r=await post('grok',{post:x.id})
+ dialog('Grok 分析 · 请核对原文','<p style="white-space:pre-line">'+esc(r.text)+'</p><a target="_blank" rel="noreferrer" href="'+url(x)+'">原帖 ↗</a>')
+ }catch{toast('暂时无法分析，请检查授权和额度')}
+}
+function stopAuto(){clearInterval(autoTimer);autoTimer=null;round=0;if($('watch'))$('watch').textContent='定时搜帖'}
+async function watchTopic(){
+ if(autoTimer){stopAuto();return}
+ query();if(!db.query)return toast('请输入要跟踪的主题')
+ try{await initDevice();if(!(await api('x/status')).connected)return toast('需先在连接页授权 X')}catch{return toast('尚未接入 X')}
+ if(!confirm('仅本页可见时每 10 分钟搜索一次，共最多 3 次，每次最多读取 10 条。可能产生 X API 费用，切换栏目即停止。'))return
+ const q=db.query,n=db.limit
+ const autoAI=(await api('x/status').catch(()=>({}))).ai&&confirm('每轮自动用 Grok 分析第一条新增公开帖？最多 3 次，额外消耗 X 和 xAI 额度。取消则只搜索。')
+ async function tick(){
+ if(page!==0||document.hidden||db.query!==q||$('q').value.trim()!==q||round>=3)return stopAuto()
+ const cycle=autoTimer
+ try{
+ round++;$('watch').textContent='停止跟踪 '+round+'/3'
+ const r=await post('tasks/hunt',{query:q,limit:n})
+ if(cycle!==autoTimer)return
+ let added=0,first
+ for(const x of r.data)if(put({id:x.id,author:x.username,text:x.text,at:Date.now(),from:'X 跟踪'})){added++;first??=x.id}
+ save();toast('新增 '+added+' 条，已存入帖子库')
+ if(first&&autoAI&&cycle===autoTimer&&!document.hidden){
+ const summary=await post('grok',{post:first})
+ const entry=db.list.find(x=>x.id===first)
+ if(entry){entry.summary=summary.text;save();if(cycle===autoTimer)draw()}
+ }
+ if(round===3)stopAuto()
+ }catch{stopAuto();toast('搜索失败，已暂停')}
+ }
+ autoTimer=setInterval(tick,600000);tick()
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+ setInterval(()=>{if(page===2)mailbox()},12000)
+ if(location.hash==='#connected')go(3)
+}
+
 save();draw()
 </script></html>
