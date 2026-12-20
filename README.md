@@ -30,7 +30,7 @@ This repository is structured for Vercel. Import the repository as a Vercel proj
 ```
 X_CLIENT_ID=your_x_oauth_client_id
 X_CLIENT_SECRET=your_x_oauth_client_secret
-SESSION_SECRET=generate_a_long_random_value
+SESSION_SECRET=<random secret at least 32 characters>
 APP_URL=https://your-project.vercel.app
 ```
 
@@ -56,3 +56,7 @@ The first live release is read-only. Likes, replies, follows and DMs are intenti
 ## Local demo
 
 Open `index.html` directly or deploy the repository. The demo and local queue work without X credentials.
+
+
+Run `node check.mjs` for a simulated DOM and mocked X smoke test. This does not verify a live deployment.
+After OAuth use Check connection, then Start a hunt. A search requests up to ten posts and displays up to three or five public matches. Queue and approve one before Carry. Visit drafts are local to this browser, not delivered. The separate Demo visit uses sample content.
