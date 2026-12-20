@@ -6,7 +6,7 @@ const url='https://api.x.com/2'
 export default {async fetch(req,env){
  try{
  const u=new URL(req.url),p=u.pathname,h=req.headers,now=Date.now()
- if(['/', '/index.html','/classic.html'].includes(p))return new Response(pages[p.slice(1)||'index.html'],{headers:{'content-type':'text/html;charset=utf-8','referrer-policy':'no-referrer','cache-control':'no-store'}})
+ if(['/', '/install', '/index.html','/classic.html'].includes(p))return new Response(pages[p.slice(1)||'index.html'],{headers:{'content-type':'text/html;charset=utf-8','referrer-policy':'no-referrer','cache-control':'no-store'}})
  if(!p.startsWith('/api/'))return fail('missing',404)
  const owner=h.get('oai-authenticated-user-id')
  if(!owner)return fail('sign_in',401)

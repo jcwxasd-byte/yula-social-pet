@@ -1,4 +1,5 @@
 (()=>{
+ if(location.origin!=="https://x.com"){alert("请在 Safari 打开 https://x.com 后使用");return}
  if(document.querySelector('#yula-pet-layer'))return
  const host=document.createElement('div')
  host.id='yula-pet-layer'
@@ -28,6 +29,43 @@
 <g class="eyes" fill="#203631"><ellipse cx="67" cy="45" rx="6" ry="8"/><ellipse cx="99" cy="45" rx="6" ry="8"/><path stroke="white" stroke-width="4" d="M65 42h1m31 0h1"/></g>
 <path fill="#e98271" d="M79 55h8l-4 4Z"/><path fill="none" stroke-width="1.8" d="M83 59q-4 6-8 2m8-2q4 6 8 2M60 57l-18-3m18 7-16 3m60-7 16-3m-16 7 15 3"/></g></g></svg></button><button id="nest" aria-label="召回"><svg viewBox="0 0 80 84"><path fill="#ffe9bd" d="M10 34L40 9l30 25v44H10"/><path fill="#774b36" d="M25 78V56a15 15 0 0 1 30 0V78"/><path stroke="#b64c2f" stroke-linecap="round" stroke-width="10" fill="none" d="M5 38L40 7l35 31"/><path fill="#de7547" d="M40 35q-13-8-6-12q4-2 6 2q4-6 8-1q3 5-8 11"/></svg></button>`
  const pet=root.querySelector('.pet')
- root.querySelector('#nest').onclick=()=>pet.classList.toggle('home')
- pet.onclick=()=>window.open('https://yula-pawpost-4297.tweedykingfisher128.chatgpt.site/','_blank','noopener,noreferrer')
+ const box=document.createElement('section')
+ box.hidden=true
+ box.innerHTML=`<style>
+ svg{width:100%;display:block}.eyes{transform-origin:center;animation:blink 4s infinite}.other{animation-delay:-.36s}
+ section{pointer-events:auto;position:absolute;left:3%;bottom:26%;width:min(320px,88vw);max-height:58vh;overflow:auto;border-radius:20px;background:#fffaf0;color:#183f36;box-shadow:0 6px 35px #0004;padding:14px;font:15px/1.6 system-ui;box-sizing:border-box}
+ section button{position:static;filter:none;width:auto;background:#e8eedf;color:#173d30;padding:9px;margin:3px;border-radius:12px;font:inherit}
+ section button.primary{background:#174f40;color:white}p{margin:8px 0;overflow-wrap:anywhere}
+ </style><b>Yula · 问 Grok</b><p></p><button class="primary">打开本帖的 Grok</button><button id="next">换一帖</button><button id="copy">复制提问</button><button id="close">收起</button><button id="exit">移除小猫</button><small style="display:block">仅查看当前屏幕。由你在 X 里确认提问。</small>`
+ root.append(box)
+ const el=s=>box.querySelector(s)
+ let active,link,snippet
+ function focusPost(next){
+ const options=[...document.querySelectorAll('article')].filter(a=>{const r=a.getBoundingClientRect();return r.bottom>60&&r.top<innerHeight-60&&a.querySelector('time')}).sort((a,b)=>distance(a)-distance(b))
+ function distance(a){const r=a.getBoundingClientRect();return Math.abs(r.top+r.height/2-innerHeight/2)}
+ active=options[next?(options.indexOf(active)+1)%options.length:0]
+ link=active?.querySelector('time')?.closest('a')?.href
+ snippet=active?.querySelector('[data-testid="tweetText"]')?.textContent?.slice(0,90)||''
+ el('p').textContent=active?(snippet||link||'媒体帖'):'请滚动到一条帖子，再点换一帖。'
+ }
+ function current(){
+ if(!active?.isConnected||!link||active.querySelector('time')?.closest('a')?.href!==link||!/^https:\/\/x\.com\/\w+\/status\/\d+/.test(link)){focusPost(false);el('small').textContent='请重新确认帖子。';return false}
+ return true
+ }
+ pet.onclick=()=>{box.hidden=!box.hidden;pet.style.animationPlayState=box.hidden?'running':'paused';if(!box.hidden)focusPost(false)}
+ root.querySelector('#nest').onclick=()=>{pet.classList.toggle('home');box.hidden=true;pet.style.animationPlayState='running'}
+ el('#close').onclick=()=>pet.click()
+ el('#next').onclick=()=>focusPost(true)
+ el('#exit').onclick=()=>host.remove()
+ el('#copy').onclick=async()=>{
+ if(!current())return
+ const q='请概括这条帖子的主张，核实关键事实并附来源，再提出一个适合交流的问题。'+link
+ try{await navigator.clipboard.writeText(q);el('small').textContent='已复制，请在 Grok 中粘贴并确认。'}catch{prompt('复制提问',q)}
+ }
+ el('.primary').onclick=()=>{
+ if(!current())return
+ const targets=[...active.querySelectorAll('button[aria-label],[role="button"][aria-label]')].filter(b=>b.closest('article')===active&&b.getBoundingClientRect().width>0&&/^(Grok|Grok actions|Ask Grok|Grok 操作|询问 Grok|詢問 Grok)$/i.test(b.getAttribute('aria-label').trim()))
+ if(targets.length!==1){el('small').textContent='无法唯一识别 Grok 入口。请复制提问后手动点本帖的 Grok 图标。';return}
+ pet.click();targets[0].click()
+ }
 })()

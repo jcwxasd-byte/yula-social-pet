@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>让小猫走进 X</title>
+<style>body{margin:8vh auto;max-width:480px;padding:18px;font:16px/1.8 system-ui;color:#173e32;background:#fff9ea}button,a{font:inherit;color:white;border:none;border-radius:14px;padding:12px 16px;background:#184f40;text-decoration:none;display:inline-block;margin:5px}textarea{width:100%}</style>
+<b>Yula · Safari 试用版</b><h1>让小猫走进 X</h1>
+<p>这是一枚手动运行的书签。小猫在 x.com 当前页面寻找可见帖子和 Grok 入口，不读取登录凭据，不会自动发送内容。只运行你已核对并信任的脚本。</p>
+<ol><li>用 Safari 打开本页，点分享，添加书签，命名为 Yula。</li><li>点下方复制。打开 Safari 书签列表，编辑 Yula，把网址全部替换成复制的内容并保存。</li><li>在 Safari 地址栏输入 x.com，进入信息流，再点 Yula 书签。刷新后需要重新点一次。</li></ol>
+<button onclick="copy()">复制书签代码</button><a href="/">回到信箱</a><p id="msg"></p>
+<details><summary>核对源代码</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="code"></pre></details>
+<p>点猫核对帖子，再打开 Grok。若 X 改版或浏览器阻止脚本，可能无法启用。仅限网页，官方 App 内不可用。</p>
+<script>const src=__SOURCE__;document.getElementById('code').textContent=src
+async function copy(){const s='javascript:'+encodeURIComponent(src);try{await navigator.clipboard.writeText(s);document.getElementById('msg').textContent='已复制，请编辑书签网址。'}catch{prompt('请复制完整内容',s)}}</script></html>
