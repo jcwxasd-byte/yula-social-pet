@@ -29,3 +29,15 @@ await call('a','auth/x/start',undefined,503)
 await call('a','tasks/hunt',{query:'hello'},401)
 await call('a','grok',{post:'341'},503)
 console.log('PASS pairing, inbox, isolation, receipt, unlink, missing auth')
+await call('a','discover',{topic:'pets'},503)
+const env={DB,ENABLE_PAID_DISCOVERY:'true',XAI_API_KEY:'mock',XAI_MODEL:'test'}
+const req=()=>new Request('https://example.org/api/discover',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json',cookie:cookies.a,'oai-authenticated-user-id':'a'},body:JSON.stringify({topic:'pets'})})
+global.fetch=async (url,opt)=>{
+ assert.equal(JSON.parse(opt.body).tools[0].type,'x_search')
+ const link='https://x.com/test/status/123'
+ return Response.json({citations:[link],output:[{content:[{type:'output_text',text:JSON.stringify([{url:link},{url:'https://x.com/test/status/456'}])}]}]})
+}
+const result=await worker.fetch(req(),env)
+assert.equal((await result.json()).cards.length,1)
+assert.equal((await worker.fetch(req(),env)).status,429)
+console.log('PASS paid feature off, mock X search citations, cooldown')
